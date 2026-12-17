@@ -27,6 +27,7 @@ pub fn run() {
             commands::pause_recording,
             commands::resume_recording,
             commands::get_status,
+            commands::save_recording,
         ])
         .setup(|app| {
             let show = MenuItem::with_id(app, "show", "نمایش چشم", true, None::<&str>)?;
@@ -59,7 +60,6 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // بستن پنجره = رفتن به tray؛ ضبط قطع نمی‌شود.
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = window.hide();
