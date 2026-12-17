@@ -2,29 +2,25 @@
 
 ضبط‌کنندهٔ سبک صفحه‌نمایش برای ویندوز، ساخته‌شده با Rust + Tauri v2 + React.
 
+## قابلیت‌ها
+- ضبط صفحه یا پنجره با انتخاب‌گر اشتراک‌گذاری صفحهٔ Windows/WebView2
+- شمارش معکوس، توقف موقت و ادامه
+- ذخیرهٔ خودکار فایل WebM در `Videos/Cheshm`
+- امکان تعیین مسیر ذخیره‌سازی دلخواه در تنظیمات برنامه
+
 ## پیش‌نیازها
-- Windows 10/11
-- Rust stable (https://rustup.rs) و Visual Studio Build Tools (Desktop development with C++)
+- Windows 10/11 و WebView2
+- Rust stable و Visual Studio Build Tools (Desktop development with C++)
 - Node.js 18 یا بالاتر
-- WebView2 (در ویندوز ۱۱ از قبل نصب است)
-- FFmpeg (از مرحلهٔ encoder به بعد لازم است):
-  `winget install Gyan.FFmpeg` یا دانلود از https://www.gyan.dev/ffmpeg/builds/
-  و قرار دادن `ffmpeg.exe` در PATH
 
 ## اجرا
     npm install
     npm run tauri dev
 
-آیکن‌های پیش‌فرض (یک مربع ساده) در `src-tauri/icons` قرار دارند. برای آیکن
-اصلی خودتان یک PNG مربع ۱۰۲۴ پیکسلی بدهید و این دستور را اجرا کنید:
-
-    npx tauri icon path/to/icon.png
-
 ## ساخت خروجی release
     npm run tauri build
 فایل نصب (NSIS) در `src-tauri/target/release/bundle/nsis` ساخته می‌شود.
 
-## وضعیت فعلی (مرحلهٔ ۱)
-پنجرهٔ اصلی، state machine ضبط، شمارش معکوس، توقف موقت/ادامه، tray و
-بستن به tray کار می‌کنند. capture، صدا، FFmpeg، hotkey و تنظیمات در مراحل بعد
-اضافه می‌شوند، بنابراین فعلاً فایل ویدئویی ذخیره نمی‌شود.
+## نکته‌ها
+- فرمت خروجی فعلی WebM است؛ MP4 و انتخاب ضبط صدای سیستم در مرحلهٔ بعدی قابل اضافه شدن هستند.
+- برای شروع ضبط، منبع صفحه را در پنجرهٔ انتخاب‌گر سیستم انتخاب و تأیید کنید.
