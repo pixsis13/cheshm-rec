@@ -1,9 +1,10 @@
 use std::sync::Arc;
 use std::time::Duration;
+use std::{fs, path::PathBuf, time::{SystemTime, UNIX_EPOCH}};
 
 use tauri::{AppHandle, Emitter, State};
 
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 use crate::state::{RecorderState, StatusSnapshot};
 
 pub const STATUS_EVENT: &str = "recording-status";
@@ -24,7 +25,6 @@ pub async fn start_recording_impl(app: AppHandle, state: Arc<RecorderState>) -> 
             tokio::time::sleep(Duration::from_secs(1)).await;
         }
         let _ = app.emit("countdown", 0u64);
-        // TODO(مرحلهٔ capture/encoder): راه‌اندازی capture و FFmpeg اینجا انجام می‌شود.
         if state.begin_recording(session) {
             emit_status(&app, &state);
         }
@@ -35,43 +35,30 @@ pub async fn start_recording_impl(app: AppHandle, state: Arc<RecorderState>) -> 
 pub async fn stop_recording_impl(app: AppHandle, state: Arc<RecorderState>) -> AppResult<()> {
     state.begin_stop()?;
     emit_status(&app, &state);
-    // TODO(مرحلهٔ encoder): بستن stdin ی FFmpeg و انتظار برای finalize.
     state.finish_stop(None);
     emit_status(&app, &state);
     Ok(())
 }
 
 #[tauri::command]
-pub async fn start_recording(
-    app: AppHandle,
-    state: State<'_, Arc<RecorderState>>,
-) -> AppResult<()> {
+pub async fn start_recording(app: AppHandle, state: State<'_, Arc<RecorderState>>) -> AppResult<()> {
     start_recording_impl(app, state.inner().clone()).await
 }
 
 #[tauri::command]
-pub async fn stop_recording(
-    app: AppHandle,
-    state: State<'_, Arc<RecorderState>>,
-) -> AppResult<()> {
+pub async fn stop_recording(app: AppHandle, state: State<'_, Arc<RecorderState>>) -> AppResult<()> {
     stop_recording_impl(app, state.inner().clone()).await
 }
 
 #[tauri::command]
-pub async fn pause_recording(
-    app: AppHandle,
-    state: State<'_, Arc<RecorderState>>,
-) -> AppResult<()> {
+pub async fn pause_recording(app: AppHandle, state: State<'_, Arc<RecorderState>>) -> AppResult<()> {
     state.pause()?;
     emit_status(&app, &state);
     Ok(())
 }
 
 #[tauri::command]
-pub async fn resume_recording(
-    app: AppHandle,
-    state: State<'_, Arc<RecorderState>>,
-) -> AppResult<()> {
+pub async fn resume_recording(app: AppHandle, state: State<'_, Arc<RecorderState>>) -> AppResult<()> {
     state.resume()?;
     emit_status(&app, &state);
     Ok(())
@@ -80,4 +67,27 @@ pub async fn resume_recording(
 #[tauri::command]
 pub async fn get_status(state: State<'_, Arc<RecorderState>>) -> AppResult<StatusSnapshot> {
     Ok(state.snapshot())
+}
+
+/// Persist a completed browser-captured recording. The UI sends bytes as a JSON array.
+#[tauri::command]
+pub async fn save_recording(data: Vec<u8>, directory: Option<String>) -> AppResult<String> {
+    if data.is_empty() {
+        return Err(AppError::Internal("فایل ضبط‌شده خالی است.".into()));
+    }
+    let dir = match directory.filter(|s| !s.trim().is_empty()) {
+        Some(value) => PathBuf::from(value),
+        None => {
+            let home = std::env::var_os("USERPROFILE")
+                .or_else(|| std::env::var_os("HOME"))
+                .ok_or_else(|| AppError::Internal("پوشهٔ کاربر پیدا نشد.".into()))?;
+            PathBuf::from(home).join("Videos").join("Cheshm")
+        }
+    };
+    fs::create_dir_all(&dir).map_err(|e| AppError::Internal(format!("ساخت پوشه ممکن نشد: {e}")))?;
+    let stamp = SystemTime::now().duration_since(UNIX_EPOCH)
+        .map_err(|e| AppError::Internal(e.to_string()))?.as_secs();
+    let path = dir.join(format!("Cheshm-{stamp}.webm"));
+    fs::write(&path, data).map_err(|e| AppError::Internal(format!("ذخیرهٔ ویدئو ناموفق بود: {e}")))?;
+    Ok(path.to_string_lossy().into_owned())
 }
