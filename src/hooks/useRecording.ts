@@ -104,7 +104,13 @@ export function useRecording() {
 
   const stop = useCallback(async () => {
     try {
-      if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
+      if (recorder.current && recorder.current.state !== "inactive") {
+        recorder.current.stop();
+      } else {
+        stream.current?.getTracks().forEach(track => track.stop());
+        stream.current = null;
+        recorder.current = null;
+      }
       await invoke("stop_recording");
     } catch (error) { setUiError(String(error)); }
   }, []);
